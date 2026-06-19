@@ -15,11 +15,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      run_checkov:
-        description: "Also run the full Checkov policy pass (full-suite / prod check)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -47,23 +42,22 @@ jobs:
         run: gitleaks git . --redact --no-banner --exit-code 1
 
   trivy:
-    name: trivy fs (vuln/misconfig/secret, report-only)
+    name: trivy fs (deps + secrets, report-only)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Trivy filesystem scan
+      - name: Trivy filesystem scan (dependency CVEs + secrets)
         uses: aquasecurity/trivy-action@v0.36.0
-        # continue-on-error: trivy's Terraform misconfig scanner tries to DOWNLOAD the
-        # remote module sources (chanzuckerberg/cztack, chanzuckerberg/shared-infra over
-        # SSH, cloudposse/*) to evaluate them, which CI cannot reach — those are module-
-        # resolution errors (NOT security findings) but they make trivy exit non-zero.
-        # Report-only first pass; full misconfig coverage returns once the modules are
-        # vendored/repointed (CZID-243 Layer B). vuln + secret scanning still run.
-        continue-on-error: true
+        # IaC misconfig is handled by checkov + tflint here. trivy's Terraform misconfig
+        # scanner has to DOWNLOAD the remote module sources to evaluate them, which fails in
+        # CI (trivy-action runs in its own container that can't auth to private shared-infra,
+        # and doesn't honor a host git-config to redirect the public cztack/happy to HTTPS) —
+        # and it's redundant with checkov. So scope trivy to vuln + secret, which need no
+        # module resolution. Clean pass, no module-load noise.
         with:
           scan-type: fs
           scan-ref: .
-          scanners: vuln,misconfig,secret
+          scanners: vuln,secret
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           trivyignores: .trivyignore
@@ -81,9 +75,11 @@ jobs:
       - run: tflint --recursive --minimum-failure-severity=error --format compact
 
   checkov:
-    name: checkov (deep IaC policy, opt-in)
-    # Opt-in deep policy pass (reserved for full-suite / prod runs). Report-only.
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_checkov }}
+    name: checkov (IaC policy, report-only)
+    # Runs on every push/PR. Now the primary IaC misconfig scanner here (trivy does
+    # deps+secrets only). soft_fail = report-only — the HIGH-volume first-pass backlog is
+    # triaged in CZID-264; tighten soft_fail once it's worked down. checkov scans the local
+    # Terraform and does NOT download remote modules, so no SSH/module-resolution issues.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
