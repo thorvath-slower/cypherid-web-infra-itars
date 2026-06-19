@@ -1,0 +1,6 @@
+# Triaged Trivy exceptions (ITARS, CZID-258). Each entry should be a reviewed,
+# accepted finding with a reason + date so it can be re-evaluated.
+#
+# Trivy currently runs REPORT-ONLY (security.yml exit-code: 0) on the first pass.
+# As the HIGH/CRITICAL backlog is triaged, record accepted exceptions here (one ID
+# per line, e.g. AVD-AWS-0164), then ratchet security.yml's trivy exit-code to 1.
