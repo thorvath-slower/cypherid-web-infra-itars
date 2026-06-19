@@ -1,0 +1,20 @@
+# gitleaks config (ITARS, CZID-258). Extends the default ruleset and allowlists
+# reviewed non-secret false positives so the hard-fail secret gate stays meaningful
+# (any real secret still fails the build).
+title = "cypherid-web-infra gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """Auth0 Terraform false positives from the hashicorp-tf-password rule — neither is a credential:
+- `password_policy = "excellent"` is the Auth0 connection PASSWORD-STRENGTH-POLICY level
+  (excellent/good/fair/low), not a password.
+- `"password"` inside an OAuth grant_types list (e.g. `["authorization_code","password","refresh_token"]`,
+  `.../grant-type/password-realm`) is a grant-type enum, not a secret.
+Real secrets (client secrets, API keys) committed to these files still fail the gate."""
+regexTarget = "match"
+regexes = [
+  '''password_policy\s*=\s*"(excellent|good|fair|low)"''',
+  '''password",\s*"refresh_token"''',
+]
