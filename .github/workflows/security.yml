@@ -47,28 +47,22 @@ jobs:
         run: gitleaks git . --redact --no-banner --exit-code 1
 
   trivy:
-    name: trivy fs (vuln/misconfig/secret, report-only)
+    name: trivy fs (deps + secrets, report-only)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Fetch public Terraform modules over HTTPS
-        # cztack + happy + cloudposse are PUBLIC repos — the module-load failures were SSH
-        # auth (ssh://git@github.com, needs a key), not lack of access. Force HTTPS so trivy's
-        # misconfig scanner can download + evaluate them at their pinned versions. Only the
-        # PRIVATE chanzuckerberg/shared-infra remains unresolvable (vendored separately — CZID-267).
-        run: |
-          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-      - name: Trivy filesystem scan
+      - name: Trivy filesystem scan (dependency CVEs + secrets)
         uses: aquasecurity/trivy-action@v0.36.0
-        # continue-on-error: the only remaining Terraform module-resolution failures are the
-        # PRIVATE chanzuckerberg/shared-infra modules (vendored separately — CZID-267); the
-        # public cztack/happy/cloudposse modules now resolve over HTTPS. Report-only either way.
-        continue-on-error: true
+        # IaC misconfig is handled by checkov + tflint here. trivy's Terraform misconfig
+        # scanner has to DOWNLOAD the remote module sources to evaluate them, which fails in
+        # CI (trivy-action runs in its own container that can't auth to private shared-infra,
+        # and doesn't honor a host git-config to redirect the public cztack/happy to HTTPS) —
+        # and it's redundant with checkov. So scope trivy to vuln + secret, which need no
+        # module resolution. Clean pass, no module-load noise.
         with:
           scan-type: fs
           scan-ref: .
-          scanners: vuln,misconfig,secret
+          scanners: vuln,secret
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           trivyignores: .trivyignore
