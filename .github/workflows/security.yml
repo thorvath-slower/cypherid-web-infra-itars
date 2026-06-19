@@ -51,14 +51,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Fetch public Terraform modules over HTTPS
+        # cztack + happy + cloudposse are PUBLIC repos — the module-load failures were SSH
+        # auth (ssh://git@github.com, needs a key), not lack of access. Force HTTPS so trivy's
+        # misconfig scanner can download + evaluate them at their pinned versions. Only the
+        # PRIVATE chanzuckerberg/shared-infra remains unresolvable (vendored separately — CZID-267).
+        run: |
+          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
       - name: Trivy filesystem scan
         uses: aquasecurity/trivy-action@v0.36.0
-        # continue-on-error: trivy's Terraform misconfig scanner tries to DOWNLOAD the
-        # remote module sources (chanzuckerberg/cztack, chanzuckerberg/shared-infra over
-        # SSH, cloudposse/*) to evaluate them, which CI cannot reach — those are module-
-        # resolution errors (NOT security findings) but they make trivy exit non-zero.
-        # Report-only first pass; full misconfig coverage returns once the modules are
-        # vendored/repointed (CZID-243 Layer B). vuln + secret scanning still run.
+        # continue-on-error: the only remaining Terraform module-resolution failures are the
+        # PRIVATE chanzuckerberg/shared-infra modules (vendored separately — CZID-267); the
+        # public cztack/happy/cloudposse modules now resolve over HTTPS. Report-only either way.
         continue-on-error: true
         with:
           scan-type: fs
