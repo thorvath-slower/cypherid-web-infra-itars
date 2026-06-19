@@ -34,6 +34,10 @@ env:
 jobs:
   plan-component:
     name: Terraform Plan Component - ${{ inputs.component }}
+    # CZID-246 (ITARS detach): hard off unless explicitly enabled — assumes OIDC role
+    # czid-<env>-gh-actions-executor in a CZI account. Set vars.ENABLE_CLOUD_CI=true only
+    # when wired to an owner-controlled account.
+    if: ${{ vars.ENABLE_CLOUD_CI == 'true' }}
     environment: ${{ inputs.environment }}
     runs-on: ubuntu-latest
     outputs:

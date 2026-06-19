@@ -2,8 +2,10 @@
 # Make improvements in fogg, so that everyone can benefit.
 
 on:
-  push:
-  merge_group:
+  # CZID-246 (ITARS detach): auto-trigger disabled — fogg-apply fetches private CZI
+  # chanzuckerberg/shared-infra modules via SHARED_INFRA_DEPLOY_KEY. Manual-only.
+  # NOTE: this file is fogg-generated; the durable change belongs in fogg.yml (decision-gated).
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.ref }}
