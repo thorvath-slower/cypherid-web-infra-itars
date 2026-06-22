@@ -75,11 +75,14 @@ jobs:
       - run: tflint --recursive --minimum-failure-severity=error --format compact
 
   checkov:
-    name: checkov (IaC policy, report-only)
-    # Runs on every push/PR. Now the primary IaC misconfig scanner here (trivy does
-    # deps+secrets only). soft_fail = report-only — the HIGH-volume first-pass backlog is
-    # triaged in CZID-264; tighten soft_fail once it's worked down. checkov scans the local
-    # Terraform and does NOT download remote modules, so no SSH/module-resolution issues.
+    name: checkov (IaC policy, hard-fail on NEW)
+    # Runs on every push/PR. The primary IaC misconfig scanner here (trivy does
+    # deps+secrets only). The HIGH-volume first-pass backlog (inherited CZI AWS-hardening
+    # posture, out of scope to remediate under D3/no-apply) is accepted via .checkov.baseline
+    # (CZID-264). soft_fail=false means only NEW misconfigs vs the baseline hard-fail the
+    # build. checkov scans the local Terraform and does NOT download remote modules, so no
+    # SSH/module-resolution issues. checkov_version is pinned to match the version the
+    # baseline was generated with (bump forward deliberately, then regenerate the baseline).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -87,5 +90,7 @@ jobs:
         with:
           directory: .
           framework: terraform
-          soft_fail: true # report findings without blocking; tighten after triage
+          checkov_version: 3.3.0
+          baseline: .checkov.baseline
+          soft_fail: false # hard-fail on findings new since the baseline
           output_format: cli
