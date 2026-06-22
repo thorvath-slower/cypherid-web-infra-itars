@@ -9,7 +9,7 @@ locals {
     #       For now, we manually created a 'poweruser' IAM role that matches what is in the CZI dev account. (this needs verification)
     "poweruser",
     "okta-czi-admin",
-    "tfe-si",
+    # "tfe-si", # CZI Terraform-Enterprise service-identity role; detached for UCSF (CZID-270)
   ]
 
   cluster_name = var.eks_cluster_name

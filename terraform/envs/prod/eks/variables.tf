@@ -2,7 +2,7 @@ locals {
   owner_roles = [
     "poweruser",
     "okta-czi-admin",
-    "tfe-si",
+    # "tfe-si", # CZI Terraform-Enterprise service-identity role; detached for UCSF (CZID-270)
   ]
 
   cluster_name            = var.eks_cluster_name
